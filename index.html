@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Croxley">
+<title>Croxley</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg: #0d0f12;
+    --surface: #13161a;
+    --border: #1e2228;
+    --text: #e8eaf0;
+    --muted: #4a5060;
+    --accent: #4fc3f7;
+    --fast: #ffd54f;
+    --transfer: #a5d6a7;
+    --warn: #ff8a65;
+    --gone: #2a2d35;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  }
+
+  .header {
+    padding: 20px 24px 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-station {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .clock {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .hero {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .hero-main {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .hero-wait {
+    font-size: 64px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+    transition: color 0.3s;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-wait.urgent { color: var(--warn); }
+  .hero-wait.go { color: var(--transfer); }
+
+  .hero-unit {
+    font-size: 18px;
+    font-weight: 300;
+    color: var(--muted);
+    padding-bottom: 10px;
+  }
+
+  .hero-train-info {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .badge-fast {
+    background: rgba(255, 213, 79, 0.12);
+    color: var(--fast);
+    border: 1px solid rgba(255, 213, 79, 0.25);
+  }
+
+  .badge-stopper {
+    background: rgba(79, 195, 247, 0.1);
+    color: var(--accent);
+    border: 1px solid rgba(79, 195, 247, 0.2);
+  }
+
+  .badge-transfer {
+    background: rgba(165, 214, 167, 0.1);
+    color: var(--transfer);
+    border: 1px solid rgba(165, 214, 167, 0.25);
+  }
+
+  .depart-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .hero-message {
+    margin-top: 14px;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 22px;
+  }
+
+  .hero-message em {
+    font-style: normal;
+    color: var(--transfer);
+    font-weight: 500;
+  }
+
+  .hero-message .fast-word {
+    color: var(--fast);
+    font-weight: 500;
+  }
+
+  .trains-section {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 0 24px;
+  }
+
+  .section-label {
+    padding: 16px 24px 8px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .train-row {
+    display: flex;
+    align-items: center;
+    padding: 13px 24px;
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+    transition: opacity 0.4s;
+    position: relative;
+  }
+
+  .train-row.gone {
+    opacity: 0.28;
+  }
+
+  .train-row.next-train {
+    background: rgba(79, 195, 247, 0.04);
+  }
+
+  .train-row.next-train::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--accent);
+  }
+
+  .train-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 400;
+    min-width: 52px;
+    color: var(--text);
+  }
+
+  .train-row.gone .train-time { color: var(--muted); }
+
+  .train-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    flex: 1;
+  }
+
+  .train-wait {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .train-wait.soon { color: var(--warn); }
+
+  .platform-tip {
+    margin: 0 24px;
+    padding: 12px 16px;
+    background: rgba(165, 214, 167, 0.07);
+    border: 1px solid rgba(165, 214, 167, 0.18);
+    border-radius: 8px;
+    margin-top: 2px;
+    margin-bottom: 2px;
+  }
+
+  .platform-tip-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--transfer);
+    margin-bottom: 4px;
+  }
+
+  .platform-tip-text {
+    font-size: 13px;
+    color: rgba(165, 214, 167, 0.85);
+    line-height: 1.45;
+  }
+
+  .refresh-hint {
+    text-align: center;
+    padding: 20px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .day-tab-row {
+    display: flex;
+    padding: 0 24px;
+    gap: 6px;
+    margin-bottom: 4px;
+    margin-top: 4px;
+  }
+
+  .day-tab {
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .day-tab.active {
+    background: var(--surface);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .no-service {
+    padding: 32px 24px;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .time-override {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,213,79,0.04);
+  }
+  .time-override label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fast);
+  }
+  .time-override input[type="time"] {
+    background: var(--surface);
+    border: 1px solid rgba(255,213,79,0.3);
+    border-radius: 5px;
+    color: var(--fast);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 4px 8px;
+    outline: none;
+    color-scheme: dark;
+  }
+  .time-override button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 11px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+  .time-override button:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="header-station">Croxley → Baker St</span>
+  <span class="clock" id="clock">--:--</span>
+</div>
+
+<div class="time-override" id="time-override-bar">
+  <label>Test time</label>
+  <input type="time" id="time-input" oninput="setTestTime(this.value)">
+  <button onclick="clearTestTime()">✕ reset</button>
+</div>
+
+<div class="hero" id="hero">
+  <div class="hero-label">Leave home in</div>
+  <div class="hero-main">
+    <div class="hero-wait" id="hero-wait">--</div>
+    <div class="hero-unit">min</div>
+  </div>
+  <div class="hero-train-info" id="hero-train-info"></div>
+  <div class="hero-message" id="hero-message"></div>
+</div>
+
+<div class="trains-section">
+  <div class="section-label">Next departures from Watford</div>
+  <div class="day-tab-row" id="day-tabs"></div>
+  <div id="train-list"></div>
+  <div class="refresh-hint">Auto-refreshes every 30 seconds</div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// TIMETABLE DATA
+// All times as minutes since midnight (HHMM → H*60+M)
+// fast: true = semi-fast (f flag from timetable)
+// ─────────────────────────────────────────────
+
+function t(hhmm) {
+  const h = Math.floor(hhmm / 100);
+  const m = hhmm % 100;
+  return h * 60 + m;
+}
+
+// Watford departures Mon-Fri (from watford guide page 5)
+const WATFORD_WEEKDAY = [
+  {dep: t(529), fast: false},
+  {dep: t(548), fast: false},
+  {dep: t(602), fast: false},
+  {dep: t(611), fast: false},
+  {dep: t(620), fast: false},
+  {dep: t(628), fast: true},  // f
+  {dep: t(634), fast: true},  // f
+  {dep: t(643), fast: false},
+  {dep: t(653), fast: false},
+  {dep: t(701), fast: true},  // f
+  {dep: t(707), fast: true},  // f
+  {dep: t(716), fast: false},
+  {dep: t(725), fast: false},
+  {dep: t(733), fast: true},  // f
+  {dep: t(738), fast: true},  // f
+  {dep: t(748), fast: false},
+  {dep: t(756), fast: false},
+  {dep: t(805), fast: true},  // f
+  {dep: t(810), fast: true},  // f
+  {dep: t(819), fast: false},
+  {dep: t(829), fast: false},
+  {dep: t(837), fast: true},  // f
+  {dep: t(842), fast: true},  // f
+  {dep: t(851), fast: false},
+  {dep: t(901), fast: false},
+  {dep: t(909), fast: true},  // f
+  {dep: t(915), fast: true},  // f
+  {dep: t(924), fast: false},
+  {dep: t(933), fast: false},
+  {dep: t(943), fast: false},
+  {dep: t(955), fast: false},
+  {dep: t(1008), fast: false},
+  {dep: t(1023), fast: false},
+  {dep: t(1038), fast: false},
+  {dep: t(1053), fast: false},
+  // repeat pattern :08 :23 :38 :53 until 1553
+  ...generatePattern([8, 23, 38, 53], 11, 15),
+  {dep: t(1608), fast: false},
+  {dep: t(1623), fast: false},
+  {dep: t(1637), fast: false},
+  {dep: t(1647), fast: false},
+  {dep: t(1659), fast: false},
+  {dep: t(1706), fast: false},
+  {dep: t(1714), fast: false},
+  {dep: t(1718), fast: false},
+  {dep: t(1730), fast: false},
+  {dep: t(1737), fast: false},
+  {dep: t(1746), fast: false},
+  {dep: t(1756), fast: false},
+  {dep: t(1801), fast: false},
+  {dep: t(1811), fast: false},
+  {dep: t(1820), fast: false},
+  {dep: t(1826), fast: false},
+  {dep: t(1833), fast: false},
+  {dep: t(1842), fast: false},
+  {dep: t(1850), fast: false},
+  {dep: t(1858), fast: false},
+  {dep: t(1909), fast: false},
+  {dep: t(1916), fast: false},
+  {dep: t(1930), fast: false},
+  {dep: t(1935), fast: false},
+  {dep: t(1948), fast: false},
+  {dep: t(1952), fast: false},
+  {dep: t(2003), fast: false},
+  {dep: t(2018), fast: false},
+  {dep: t(2034), fast: false},
+  {dep: t(2041), fast: false},
+  {dep: t(2051), fast: false},
+  {dep: t(2103), fast: false},
+  {dep: t(2111), fast: false},
+  {dep: t(2123), fast: false},
+  {dep: t(2138), fast: false},
+  {dep: t(2153), fast: false},
+  {dep: t(2208), fast: false},
+  {dep: t(2223), fast: false},
+  {dep: t(2238), fast: false},
+  {dep: t(2253), fast: false},
+  {dep: t(2308), fast: false},
+  {dep: t(2353), fast: false},
+];
+
+function generatePattern(minutes, startHour, endHour) {
+  const result = [];
+  for (let h = startHour; h <= endHour; h++) {
+    for (const m of minutes) {
+      result.push({dep: h * 60 + m, fast: false});
+    }
+  }
+  return result;
+}
+
+// Saturday
+const WATFORD_SAT = [
+  {dep: t(529), fast: false},
+  {dep: t(549), fast: false},
+  ...generatePattern([8, 23, 38, 53], 6, 22),
+  {dep: t(2308), fast: false},
+  {dep: t(2353), fast: false},
+];
+
+// Sunday
+const WATFORD_SUN = [
+  {dep: t(704), fast: false},
+  {dep: t(723), fast: false},
+  {dep: t(738), fast: false},
+  {dep: t(753), fast: false},
+  ...generatePattern([8, 23, 38, 53], 8, 22),
+  {dep: t(2308), fast: false},
+];
+
+// Moor Park fast departures (from your notes, weekdays AM peak only)
+// These are the fast trains you can transfer to at Moor Park
+// Your train arrives Moor Park 7 mins after Watford dep
+const MOOR_PARK_FAST_DEPS = [
+  t(707), t(723), t(739), t(755), t(810), t(827)
+];
+
+// Transfer window: if your train arrives Moor Park and a fast departs
+// within 0-3 minutes after arrival, it's a viable transfer
+const TRANSFER_WINDOW_MIN = 0;
+const TRANSFER_WINDOW_MAX = 3;
+
+// ─────────────────────────────────────────────
+// TIMING CONSTANTS
+// ─────────────────────────────────────────────
+const WATFORD_TO_MOORPARK = 7;  // mins: Moor Park is 7 mins after Watford dep
+// You leave home 5 minutes before the Watford departure time
+const LEAVE_OFFSET = 5;
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+
+let testTimeMinutes = null; // null = use real clock
+
+function setTestTime(val) {
+  if (!val) { testTimeMinutes = null; return; }
+  const [h, m] = val.split(':').map(Number);
+  testTimeMinutes = h * 60 + m;
+  render();
+}
+
+function clearTestTime() {
+  testTimeMinutes = null;
+  document.getElementById('time-input').value = '';
+  render();
+}
+
+function nowMins() {
+  if (testTimeMinutes !== null) return testTimeMinutes;
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+}
+
+function nowSecs() {
+  if (testTimeMinutes !== null) return testTimeMinutes * 60;
+  const now = new Date();
+  return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+}
+
+function dayOfWeek() {
+  return new Date().getDay(); // 0=Sun, 1-5=Mon-Fri, 6=Sat
+}
+
+function getTimetable(day) {
+  if (day === 0) return WATFORD_SUN;
+  if (day === 6) return WATFORD_SAT;
+  // Monday–Friday, but 0738f inexplicably doesn't run on Fridays
+  const isFriday = day === 5;
+  return WATFORD_WEEKDAY.filter(tr => !(isFriday && tr.dep === t(738) && tr.fast));
+}
+
+function fmtTime(mins) {
+  const h = Math.floor(mins / 60) % 24;
+  const m = mins % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+
+function checkTransfer(watfordDep) {
+  // Only on weekdays
+  if (dayOfWeek() === 0 || dayOfWeek() === 6) return null;
+  const moorArrival = watfordDep + WATFORD_TO_MOORPARK;
+  for (const fastDep of MOOR_PARK_FAST_DEPS) {
+    const gap = fastDep - moorArrival;
+    if (gap >= TRANSFER_WINDOW_MIN && gap <= TRANSFER_WINDOW_MAX) {
+      return { fastDep, gap, moorArrival };
+    }
+  }
+  return null;
+}
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let manualDay = null; // null = auto
+
+// ─────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────
+
+function render() {
+  const now = nowMins();
+  const nowS = nowSecs();
+  const actualDay = dayOfWeek();
+  const day = manualDay !== null ? manualDay : actualDay;
+  const timetable = getTimetable(day);
+
+  // Clock
+  const clockEl = document.getElementById('clock');
+  if (testTimeMinutes !== null) {
+    clockEl.textContent = fmtTime(testTimeMinutes) + ' ⚙';
+    clockEl.style.color = 'var(--fast)';
+  } else {
+    const d = new Date();
+    clockEl.textContent = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    clockEl.style.color = '';
+  }
+  // Find upcoming trains
+  // "upcoming" = trains where leaveTime (Watford dep - 8) is still in the future or within last 2 mins
+  // We show trains where Watford dep > now - 2 (just missed window)
+  const upcoming = timetable.filter(tr => tr.dep > now - 2);
+  const next4 = upcoming.slice(0, 6);
+
+  // Hero: next train you can actually catch (leaveTime >= now, i.e. Watford dep >= now + 8)
+  const catchable = timetable.filter(tr => tr.dep >= now + LEAVE_OFFSET);
+  const nextTrain = catchable[0] || null;
+  const secondTrain = catchable[1] || null;
+
+  // Hero panel
+  const heroWait = document.getElementById('hero-wait');
+  const heroInfo = document.getElementById('hero-train-info');
+  const heroMsg = document.getElementById('hero-message');
+
+  // justMissed = train where leaveIn is -1 or -2 (still runnably close)
+  const justMissed = timetable.filter(tr => {
+    const li = (tr.dep - LEAVE_OFFSET) - now;
+    return li === -1 || li === -2;
+  })[0] || null;
+
+  // displayTrain = the train we show info for in the hero
+  const displayTrain = justMissed || nextTrain;
+
+  if (!displayTrain) {
+    heroWait.textContent = '--';
+    heroWait.className = 'hero-wait';
+    heroInfo.innerHTML = '';
+    heroMsg.textContent = 'No more trains today.';
+  } else {
+    const leaveIn = (displayTrain.dep - LEAVE_OFFSET) - now;
+
+    // Big number
+    heroWait.textContent = leaveIn;
+    if (leaveIn < 0) {
+      heroWait.className = 'hero-wait urgent';
+    } else if (leaveIn === 0) {
+      heroWait.className = 'hero-wait go';
+    } else if (leaveIn <= 3) {
+      heroWait.className = 'hero-wait urgent';
+    } else {
+      heroWait.className = 'hero-wait';
+    }
+
+    // Badges — show for the display train
+    const badges = [];
+    if (displayTrain.fast) {
+      badges.push(`<span class="badge badge-fast">⚡ Semi-fast</span>`);
+    } else {
+      badges.push(`<span class="badge badge-stopper">All stops</span>`);
+    }
+    badges.push(`<span class="depart-time">Watford ${fmtTime(displayTrain.dep)}</span>`);
+
+    const transfer = checkTransfer(displayTrain.dep);
+    if (transfer && leaveIn >= -2) {
+      badges.push(`<span class="badge badge-transfer">🏃 Fast transfer possible</span>`);
+    }
+
+    heroInfo.innerHTML = badges.join('');
+
+    // Message
+    let msg = '';
+    if (leaveIn < 0) {
+      // -1 or -2: show run! and the next catchable train
+      const nextLeaveIn = nextTrain ? (nextTrain.dep - LEAVE_OFFSET) - now : null;
+      const nextStr = nextLeaveIn !== null ? ` — next in ${nextLeaveIn} min` : '';
+      const runWord = leaveIn === -2 ? 'Run fast!' : 'Run!';
+      msg = `<span class="fast-word">${runWord}</span>${nextStr}`;
+    } else if (leaveIn === 0) {
+      const nextLeaveIn = secondTrain ? (secondTrain.dep - LEAVE_OFFSET) - now : null;
+      const nextStr = nextLeaveIn !== null ? ` — next in ${nextLeaveIn} min` : '';
+      msg = `<em>Leave now</em>${nextStr}`;
+    } else if (leaveIn === 1) {
+      msg = `<em>Leave in 1 min</em>`;
+    } else if (transfer) {
+      msg = `Wait <strong>${leaveIn} min</strong> — <em>fast transfer at Moor Park</em> (stand at front of train)`;
+    } else if (displayTrain.fast && secondTrain && !secondTrain.fast) {
+      const nextLeave = (secondTrain.dep - LEAVE_OFFSET) - now;
+      msg = `<span class="fast-word">Semi-fast</span> in ${leaveIn} min, or all-stops in ${nextLeave} min`;
+    } else if (!displayTrain.fast && secondTrain && secondTrain.fast) {
+      const nextLeave = (secondTrain.dep - LEAVE_OFFSET) - now;
+      msg = `All-stops in ${leaveIn} min — or wait ${nextLeave} min for a <span class="fast-word">semi-fast</span>`;
+    } else {
+      msg = `Next train in ${leaveIn} min`;
+    }
+    heroMsg.innerHTML = msg;
+  }
+
+  // Day tabs
+  const tabsEl = document.getElementById('day-tabs');
+  const days = [{label: 'Mon–Fri', val: 1}, {label: 'Sat', val: 6}, {label: 'Sun', val: 0}];
+  const activeDay = manualDay !== null ? manualDay : actualDay;
+  const activeBucket = activeDay === 0 ? 0 : activeDay === 6 ? 6 : 1;
+  tabsEl.innerHTML = days.map(d =>
+    `<button class="day-tab ${d.val === activeBucket ? 'active' : ''}" onclick="setDay(${d.val})">${d.label}</button>`
+  ).join('');
+
+  // Train list
+  const listEl = document.getElementById('train-list');
+  if (next4.length === 0) {
+    listEl.innerHTML = `<div class="no-service">No more trains tonight.</div>`;
+    return;
+  }
+
+  let html = '';
+  for (let i = 0; i < next4.length; i++) {
+    const tr = next4[i];
+    const leaveIn = (tr.dep - LEAVE_OFFSET) - now;
+    const isGone = leaveIn < -1;
+    const isNext = !isGone && catchable[0] && tr.dep === catchable[0].dep;
+    const transfer = !isGone ? checkTransfer(tr.dep) : null;
+
+    let rowClass = 'train-row';
+    if (isGone) rowClass += ' gone';
+    else if (isNext) rowClass += ' next-train';
+
+    let waitLabel = '';
+    if (!isGone) {
+      if (leaveIn <= 0) waitLabel = `<span class="train-wait soon">leave now</span>`;
+      else if (leaveIn <= 3) waitLabel = `<span class="train-wait soon">leave in ${leaveIn}m</span>`;
+      else waitLabel = `<span class="train-wait">leave in ${leaveIn}m</span>`;
+    }
+
+    let badgesHtml = '';
+    if (tr.fast) badgesHtml += `<span class="badge badge-fast">⚡ Fast</span>`;
+    if (transfer && !isGone) badgesHtml += `<span class="badge badge-transfer">🏃 Transfer</span>`;
+
+    html += `<div class="${rowClass}">
+      <span class="train-time">${fmtTime(tr.dep)}</span>
+      <div class="train-badges">${badgesHtml}</div>
+      ${waitLabel}
+    </div>`;
+
+    // Platform tip below the row
+    if (transfer && !isGone) {
+      html += `<div class="platform-tip">
+        <div class="platform-tip-label">Platform tip</div>
+        <div class="platform-tip-text">Stand at the <strong>front</strong> of the train — run across to the other platform at Moor Park for the fast ${fmtTime(transfer.fastDep)} to Baker Street.</div>
+      </div>`;
+    }
+  }
+
+  listEl.innerHTML = html;
+}
+
+function setDay(val) {
+  const actualDay = dayOfWeek();
+  const actualBucket = actualDay === 0 ? 0 : actualDay === 6 ? 6 : 1;
+  if (val === actualBucket) {
+    manualDay = null;
+  } else {
+    manualDay = val;
+  }
+  render();
+}
+
+// Run
+render();
+setInterval(render, 15000);
+</script>
+</body>
+</html>
